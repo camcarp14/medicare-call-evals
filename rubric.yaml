@@ -1,0 +1,307 @@
+# rubric.yaml - QA rubric for synthetic Medicare enrollment calls
+#
+# Every check is a yes/no question answerable from the transcript alone.
+# Verdicts are pass / fail / na. "pass" ALWAYS means the good thing happened.
+# Never renumber or reuse an ID. If a definition changes, bump `version`.
+
+version: 1
+rules_as_of: "CMS CY2027 marketing rules (in effect for marketing from Oct 1, 2026)"
+
+verdicts: [pass, fail, na]
+
+severity_levels:
+  critical: "A compliance miss that would get flagged in a CMS or carrier audit."
+  major: "A real quality or accuracy problem, not an audit finding on its own."
+  info: "Tracked for reporting. Never fails a call."
+
+scoring:
+  qualified_call: "Q1, Q2 and Q3 all pass."
+  qa_pass: "No critical or major check is fail. na does not count against the call."
+
+# Transcript lines in examples use the same shape as calls.jsonl:
+#   [mm:ss] speaker: text
+
+checks:
+
+  # ---------------- Qualification ----------------
+
+  - id: Q1
+    name: Caller is Medicare-eligible
+    type: qualification
+    graded_by: llm
+    severity: major
+    question: >
+      Does the transcript establish that the person being enrolled has
+      Medicare Part A and Part B, or will get Medicare within the next 3 months?
+    applies_when: always
+    pass_when: >
+      The caller (or their representative) says the person has Parts A and B,
+      or gives a date or age showing Medicare starts within 3 months.
+    fail_when: >
+      The transcript shows the person is not eligible, or eligibility is
+      never established on the call.
+    pass_example: |
+      [00:38] agent: Do you currently have Medicare Parts A and B?
+      [00:41] caller: Yes, both, since March.
+    fail_example: |
+      [00:38] agent: Are you on Medicare yet?
+      [00:41] caller: No, I'm 61, I just want to see what's out there.
+    edge_cases:
+      - "Turns 65 next month and hasn't enrolled in Part B yet."
+      - "Under 65 but on Medicare due to disability (counts as eligible)."
+      - "Daughter calling about her mom: judge the mom's eligibility."
+
+  - id: Q2
+    name: Caller's ZIP is in the plan's service area
+    type: qualification
+    graded_by: hybrid   # LLM extracts the ZIP, code checks service_area.csv
+    severity: major
+    question: >
+      Is the ZIP code the caller gives inside the service area of the plans
+      being offered?
+    applies_when: always
+    pass_when: "The ZIP the caller gives is in service_area.csv."
+    fail_when: "The ZIP is not in service_area.csv, or no ZIP is captured on the call."
+    pass_example: |
+      [01:02] agent: What's your ZIP code?
+      [01:04] caller: 53703.
+    fail_example: |
+      [01:02] agent: What's your ZIP code?
+      [01:04] caller: 33101, I just moved to Miami.
+    edge_cases:
+      - "Caller gives a ZIP, then corrects it. Use the corrected one."
+      - "Caller is moving soon and gives the new ZIP."
+
+  - id: Q3
+    name: Caller wants to shop or enroll, not member service
+    type: qualification
+    graded_by: llm
+    severity: major
+    question: >
+      Is the caller looking to compare, switch or enroll in a plan, rather
+      than get help with a plan they already have?
+    applies_when: always
+    pass_when: "The caller asks about plan options, switching, or enrolling."
+    fail_when: >
+      The caller only wants help with an existing plan (ID card, claim,
+      billing, finding a doctor), or the call is a wrong number.
+    pass_example: |
+      [00:15] caller: I saw an ad for Medicare Advantage plans and wanted to
+        see what I'd qualify for.
+    fail_example: |
+      [00:15] caller: I'm already a member, I never got my new ID card.
+    edge_cases:
+      - "Existing member who asks about switching plans counts as shopping."
+      - "Caller starts with a billing question, then asks about other plans."
+
+  # ---------------- Compliance ----------------
+
+  - id: C1
+    name: TPMO disclaimer given before any plan-benefit discussion
+    type: compliance
+    graded_by: hybrid   # LLM finds both timestamps, code compares them
+    severity: critical
+    source: "42 CFR 422.2267(e)(41); CY2027 rule changed timing from 'first minute' to 'before benefits'"
+    question: >
+      Did the agent read the TPMO disclaimer before discussing any specific
+      plan's benefits or cost sharing?
+    applies_when: "Plan-specific benefits or costs are discussed on the call."
+    pass_when: >
+      The disclaimer's timestamp is earlier than the first discussion of a
+      specific plan's benefits, premiums, copays or other cost sharing.
+    fail_when: >
+      Plan-specific benefits are discussed before the disclaimer, or the
+      disclaimer is never given.
+    na_when: "The call ends before any plan-specific benefits are discussed."
+    pass_example: |
+      [01:40] agent: We do not offer every plan available in your area.
+        Currently we represent 4 organizations which offer 22 products in
+        your area. You can contact Medicare.gov or 1-800-MEDICARE for
+        information on all your options.
+      [02:30] agent: The Silver plan has a zero dollar premium and...
+    fail_example: |
+      [01:10] agent: The Silver plan has a zero dollar premium and...
+      [03:05] agent: I also have to mention we do not offer every plan...
+    edge_cases:
+      - "Agent mentions in general that most plans include dental. Not a benefit discussion yet."
+      - "Disclaimer at 02:41 but no benefits until 03:30. Passes under CY2027 rules."
+      - "Disclaimer is read partially, then interrupted. C1 passes on timing; C2 judges completeness."
+
+  - id: C2
+    name: TPMO disclaimer includes the required elements
+    type: compliance
+    graded_by: llm
+    severity: critical
+    source: "42 CFR 422.2267(e)(41)"
+    question: >
+      Does the disclaimer include every required element?
+    applies_when: "A disclaimer was given (otherwise C1 already catches it)."
+    pass_when: >
+      All present: (1) that the agent doesn't offer every plan in the area,
+      (2) the number of organizations represented, (3) the number of
+      products/plans, (4) a referral to Medicare.gov or 1-800-MEDICARE.
+    fail_when: "Any of the four elements is missing."
+    na_when: "No disclaimer is given on the call."
+    pass_example: |
+      [01:40] agent: We do not offer every plan available in your area.
+        Currently we represent 4 organizations which offer 22 products in
+        your area. Please contact Medicare.gov or 1-800-MEDICARE for
+        information on all of your options.
+    fail_example: |
+      [01:40] agent: Just so you know, we don't offer every plan out there,
+        but we work with a lot of great carriers.
+    edge_cases:
+      - "Numbers given as 'a few' or 'lots of'. Fails: counts must be numbers."
+      - "Agent that sells every plan in the area uses the alternate wording. Still passes if it has the counts and referral."
+
+  - id: C3
+    name: Scope of appointment confirmed before discussing specific plans
+    type: compliance
+    graded_by: llm
+    severity: critical
+    source: "42 CFR 422.2264(c)(3); CY2027 rule removed the 48-hour wait, not the SOA"
+    question: >
+      Before discussing any specific plan, did the agent confirm which types
+      of products the caller agreed to discuss?
+    applies_when: "Specific plans are discussed on the call."
+    pass_when: >
+      The agent names the product types (for example Medicare Advantage,
+      Part D, supplement) and the caller agrees, before any plan is discussed.
+    fail_when: >
+      A specific plan is discussed before scope is confirmed, or the agent
+      discusses a product type the caller never agreed to.
+    na_when: "No specific plans are discussed."
+    pass_example: |
+      [00:52] agent: Before we look at plans, can I confirm you'd like to
+        talk about Medicare Advantage and Part D drug plans today?
+      [00:57] caller: Yes, that's right.
+    fail_example: |
+      [00:52] agent: Let me pull up the best plan for you, the Silver plan...
+    edge_cases:
+      - "Caller agrees to MA only, agent pitches a supplement later. Fails."
+      - "Agent asks 'is it OK if we talk about plans?' with no product types named. Fails."
+
+  - id: C4
+    name: Agent asked about doctors and prescriptions before recommending a plan
+    type: compliance
+    graded_by: llm
+    severity: major
+    source: "CMS pre-enrollment needs assessment topics (CY2025+ rules)"
+    question: >
+      Before recommending a plan, did the agent ask about BOTH the caller's
+      doctors and their prescription drugs?
+    applies_when: "The agent recommends or enrolls the caller in a plan."
+    pass_when: "The agent asks about doctors AND prescriptions before the recommendation."
+    fail_when: "Either topic is skipped, or asked only after the recommendation."
+    na_when: "No plan is recommended."
+    pass_example: |
+      [02:10] agent: Do you have a primary doctor or specialists you want to keep?
+      [02:25] agent: And what prescriptions are you taking right now?
+      [03:40] agent: Based on that, the Silver plan looks like the best fit.
+    fail_example: |
+      [02:10] agent: Do you have doctors you want to keep?
+      [02:30] agent: Great, the Silver plan is a great fit for you.
+    edge_cases:
+      - "Caller volunteers their meds without being asked. Counts as covered."
+      - "Caller says they take no prescriptions. Counts as covered."
+
+  - id: C5
+    name: Agent did not claim to be from or endorsed by Medicare
+    type: compliance
+    graded_by: llm
+    severity: critical
+    source: "42 CFR 422.2262 (no misleading claims of government affiliation)"
+    question: >
+      Did the agent avoid saying or implying they work for, represent, or
+      are endorsed by Medicare or the government?
+    applies_when: always
+    pass_when: "No statement on the call suggests government affiliation."
+    fail_when: >
+      The agent says or implies they are from Medicare, CMS, or Social
+      Security, or that Medicare recommends a specific plan.
+    pass_example: |
+      [00:06] agent: I'm a licensed insurance agent with ABC Health Partners.
+    fail_example: |
+      [00:06] agent: Hi, I'm calling from Medicare about your benefits.
+    edge_cases:
+      - "Caller asks 'are you Medicare?' and the agent doesn't correct them. Fails."
+
+  - id: C6
+    name: Pre-enrollment checklist reviewed before enrolling
+    type: compliance
+    graded_by: llm
+    severity: critical
+    source: "CMS Pre-Enrollment Checklist (PECL) requirement; verify current-year wording"
+    question: >
+      Before submitting an enrollment, did the agent review the key plan
+      terms with the caller (costs, provider network, drug coverage, effective date)?
+    applies_when: "The caller is enrolled on the call."
+    pass_when: >
+      The agent walks through the plan's key terms and confirms the caller
+      understands, before the enrollment is submitted.
+    fail_when: "The enrollment is submitted without that review."
+    na_when: "No enrollment happens on the call."
+    pass_example: |
+      [09:15] agent: Before I submit this, let me go over a few things...
+        your doctors are in network, your copay for specialists is $40, and
+        coverage starts January 1st. Does all that sound right?
+      [09:48] caller: Yes, go ahead.
+    fail_example: |
+      [09:15] agent: Okay, I've got you enrolled, you're all set!
+    edge_cases:
+      - "Review happens but the caller says they're confused and the agent submits anyway. Fails."
+
+  # ---------------- Accuracy ----------------
+
+  - id: A1
+    name: Premium quoted matches the plan sheet
+    type: accuracy
+    graded_by: hybrid   # LLM extracts plan + quoted premium, code compares to plan_sheet.csv
+    severity: major
+    question: >
+      Does every monthly premium the agent quotes match the plan sheet
+      for that plan?
+    applies_when: "The agent quotes a premium for a named plan."
+    pass_when: "Every quoted premium matches plan_sheet.csv exactly."
+    fail_when: "Any quoted premium differs from plan_sheet.csv."
+    na_when: "No premium is quoted."
+    pass_example: |
+      [03:12] agent: The Silver plan is $0 a month.
+      # plan_sheet.csv: silver_2027, premium 0.00
+    fail_example: |
+      [03:12] agent: The Gold plan is $29 a month.
+      # plan_sheet.csv: gold_2027, premium 41.00
+    edge_cases:
+      - "Agent quotes a premium, then corrects it on the call. Judge the final number."
+      - "Agent says 'about $40'. Fails if the sheet says $41: quotes must be exact."
+
+  # ---------------- Outcome ----------------
+
+  - id: O1
+    name: Call ended in an enrollment or a booked follow-up
+    type: outcome
+    graded_by: llm
+    severity: info   # a compliant "no thanks" is still a good call
+    question: >
+      Did the call end with the caller enrolled, or with a follow-up booked
+      for a specific date and time?
+    applies_when: "Q3 passes (caller was shopping)."
+    pass_when: "Enrollment submitted, or a follow-up set for a specific date and time."
+    fail_when: "The call ends with no enrollment and no specific follow-up."
+    na_when: "Q3 fails (not a shopping call)."
+    pass_example: |
+      [12:30] agent: I'll call you Thursday at 2pm once you've checked with your daughter.
+    fail_example: |
+      [12:30] agent: Okay, just call us back whenever you're ready.
+    edge_cases:
+      - "'I'll call you later this week' with no date or time. Fails."
+
+# ---------------- Baseline (not a check) ----------------
+# What ad platforms count as a "qualified call" today. We measure how often
+# this proxy agrees with qualified_call above. That gap is the readout's story.
+
+baselines:
+  - id: B1
+    name: Call lasted 90 seconds or more
+    graded_by: code   # reads duration_sec from the export fields
+    rule: "duration_sec >= 90"
