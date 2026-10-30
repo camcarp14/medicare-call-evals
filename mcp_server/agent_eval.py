@@ -159,8 +159,11 @@ async def main_async(args):
     out = REPO / "outputs" / "agent_eval"
     out.mkdir(parents=True, exist_ok=True)
     stem = args.model if args.set == "core" else f"{args.model}-hard"
-    (out / f"{stem}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2, default=str),
-                                      encoding="utf-8")
+    text = json.dumps({"summary": summary, "rows": rows}, indent=2, default=str)
+    for path in (tmp, REPO):   # don't publish local folder names (they include your username)
+        for form in {str(path), json.dumps(str(path))[1:-1]}:
+            text = text.replace(form, "<temp>" if path == tmp else "<repo>")
+    (out / f"{stem}.json").write_text(text, encoding="utf-8")
     yes = lambda ok: "Yes" if ok else "**No**"
     lines = [f"# Agent test ({args.set} set): {args.model}", "",
              f"Run {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC. {summary}", "",

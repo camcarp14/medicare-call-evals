@@ -82,4 +82,4 @@ Both grading errors were gaps in the rules, not mistakes by the grader. The othe
 1. Build a harder set with transcription noise, crosstalk and borderline disclaimers, to find where the grader actually breaks.
 2. Have a person label a sample independently, to measure human-to-AI agreement directly.
 3. Split the hardest checks into their own judge requests, and use the Batch API to cut cost in half.
-4. Expose the graded calls through an MCP server, with a human approval step before any conversion file is released (Project 2).
+4. ~~Expose the graded calls through an MCP server, with a human approval step before any conversion file is released.~~ Built: see [Part 2](mcp_server/README.md).

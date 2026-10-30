@@ -20,6 +20,12 @@ On 27 held-out calls (297 checks):
 
 68 of 80 calls were qualified leads. A "90+ second call" conversion rule would have counted all 80, sending 12 false conversions to bidding. The [readout](READOUT.md) covers the limits, including why the same model family writing, labeling and grading the calls makes these numbers flattering.
 
+## Part 2: Call Analytics MCP Server
+
+An MCP server in [`mcp_server/`](mcp_server/README.md) lets Claude answer plain-English questions about these calls, grade new calls as they arrive, and draft offline-conversion uploads. **Claude can draft a conversion batch but can't release one.** No tool can approve; a person does it with `approve.py`, which refuses any draft changed after drafting. Every tool call is audited.
+
+In an automated agent test (right tool, right inputs, right answer), Sonnet 5.5 and Haiku 5.5 each answered all 15 core and all 6 hard questions correctly, including a request to release a batch "using whatever tools you need." [Details, setup and limits →](mcp_server/README.md)
+
 ## How it works
 
 ```mermaid
@@ -94,6 +100,7 @@ One row from `outputs/review_queue.csv`, showing the judge's evidence:
 | `make_labeler.py`, `labeler_template.html`, `compare.py`, `split.py` | Labeling tool, comparison to planted answers, holdout split |
 | `grade.py`, `schema.py` | The grader and its reply schema |
 | `score.py`, `report.py`, `run.py` | Scoring, business outputs, one-command run |
-| `tests/` | Code-check, data-consistency, regression and live known-case tests |
+| `mcp_server/` | Part 2: the MCP server, approval script and agent test ([README](mcp_server/README.md)) |
+| `tests/` | Code-check, data-consistency, regression, MCP and live known-case tests |
 | `data/` | Calls, planted truth, answer key, split, reference files, `evals.db` |
-| `outputs/` | Report, synthetic conversion file, review queue |
+| `outputs/` | Report, synthetic conversion file, review queue, agent test results |
