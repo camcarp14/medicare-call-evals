@@ -290,6 +290,7 @@ def cached_judgment(db, call_id, thash, rubric_version, llm_ids):
 # ---------------------------------------------------------------- main
 
 def main():
+    global MODEL
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=["tune", "holdout", "all"], default="tune")
     ap.add_argument("--final", action="store_true", help="required to grade the holdout set")
@@ -298,7 +299,6 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--model", choices=sorted(PRICES), default=MODEL)
     args = ap.parse_args()
-    global MODEL
     MODEL = args.model
 
     rubric, calls, zips, plans, plan_sheet_text, split = load_inputs()
