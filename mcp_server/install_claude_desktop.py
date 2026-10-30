@@ -25,6 +25,8 @@ def find_config():
     appdata, local = os.environ.get("APPDATA"), os.environ.get("LOCALAPPDATA")
     if appdata:
         candidates.append(Path(appdata) / "Claude" / "claude_desktop_config.json")
+    if local:   # newer installs keep it under Claude-Data
+        candidates += sorted((Path(local) / "Claude-Data").glob("*/claude_desktop_config.json"))
     if local:   # Microsoft Store installs keep it here instead
         candidates += sorted((Path(local) / "Packages").glob(
             "*Claude*/LocalCache/Roaming/Claude*/claude_desktop_config.json"))
