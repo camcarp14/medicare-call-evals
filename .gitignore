@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 data/analytics.db
 data/analytics.tmp
+data/ops.db
+inbox/
+outputs/drafts/
+outputs/approved/

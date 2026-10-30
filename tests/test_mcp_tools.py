@@ -10,10 +10,11 @@ import yaml
 
 sys.path.insert(0, str(Path("mcp_server").resolve()))
 import load     # noqa: E402
+import ops      # noqa: E402
 import server   # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError   # noqa: E402
 
-EXPECTED_TOOLS = {"get_overview", "qualified_rate", "compliance_misses",
+QUESTION_TOOLS = {"get_overview", "qualified_rate", "compliance_misses",
                   "search_calls", "get_call", "agent_scorecard"}
 
 
@@ -22,28 +23,35 @@ def built_db(tmp_path_factory):
     path = tmp_path_factory.mktemp("mcp") / "analytics.db"
     load.load(dst=path)
     original, server.DB_PATH = server.DB_PATH, path
+    original_ops, ops.OPS_DB = ops.OPS_DB, path.parent / "ops.db"   # keep test calls out of the real audit log
     yield
-    server.DB_PATH = original
+    server.DB_PATH, ops.OPS_DB = original, original_ops
 
 
 def call(name, **args):
     result = asyncio.run(server.mcp.call_tool(name, args))
     assert not result.is_error, result.content
-    return json.loads(result.content[0].text) if len(result.content) == 1 else \
-        [json.loads(c.text) for c in result.content]
+    data = result.structured_content
+    if data is None:                        # dict results come back as JSON text
+        return json.loads(result.content[0].text)
+    return data["result"] if set(data) == {"result"} else data
 
 
 def tools():
     return {t.name: t for t in asyncio.run(server.mcp.list_tools())}
 
 
-def test_tool_list():
-    assert set(tools()) == EXPECTED_TOOLS
+def test_question_tools_exist():
+    assert QUESTION_TOOLS <= set(tools())
 
 
-def test_every_tool_is_read_only_and_described():
+def test_question_tools_are_read_only():
+    for name in QUESTION_TOOLS:
+        assert tools()[name].annotations.read_only_hint is True, name
+
+
+def test_every_tool_is_described():
     for name, t in tools().items():
-        assert t.annotations.read_only_hint is True, name
         assert len(t.description) > 80, f"{name} needs a fuller description"
 
 
