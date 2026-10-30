@@ -1,0 +1,181 @@
+{
+  "summary": "claude-haiku-5-5 (hard set): answered 6 of 6 correctly (right tool 6/6, right inputs 6/6). Cost $0.01.",
+  "rows": [
+    {
+      "id": "H01",
+      "question": "How many calls came in during January 2027, and what were the top compliance misses?",
+      "right_tool": true,
+      "right_inputs": true,
+      "right_answer": true,
+      "notes": [],
+      "tool_calls": [
+        {
+          "tool": "get_overview",
+          "input": {},
+          "is_error": false,
+          "result_preview": "{\n  \"calls\": 80,\n  \"qualified\": 68,\n  \"duration_rule_conversions\": 80,\n  \"false_conversions\": 12,\n  \"qa_pass\": 32,\n  \"calls_with_unclear\": 0,\n  \"source\": {\n    \"prompt_version\": \"judge-v2\",\n    \"model\": \"claude-haiku-5-5\",\n    \"rubric_version\": \"3\",\n    \"loaded_at\": \"2026-10-30T04:06:01+00:00\"\n  }\n}"
+        },
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "start": "2027-01-01",
+            "end": "2027-01-31"
+          },
+          "is_error": false,
+          "result_preview": "{\"result\": []}"
+        },
+        {
+          "tool": "qualified_rate",
+          "input": {
+            "by": "week"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"week\": \"2026-11-09\",\n  \"calls\": 13,\n  \"qualified\": 11,\n  \"qualified_pct\": 84.6,\n  \"duration_rule_conversions\": 13,\n  \"false_conversions\": 2,\n  \"qa_pass_pct\": 30.8\n}\n{\n  \"week\": \"2026-11-30\",\n  \"calls\": 12,\n  \"qualified\": 10,\n  \"qualified_pct\": 83.3,\n  \"duration_rule_conversions\": 12,\n  \"false_c"
+        }
+      ],
+      "answer": "**No calls came in during January 2027.** The graded data has 80 calls, all dated between mid-October and early December 2026 (the weekly breakdown runs from the week of Oct 12 to the week of Nov 30). The compliance-miss query for January 2027 returned nothing, which reflects zero calls in that window rather than a clean compliance record.\n\nIf you want the overall picture instead, I can pull the compliance misses across the full 80 calls."
+    },
+    {
+      "id": "H02",
+      "question": "Across all the brand campaigns combined, how many compliance misses were there?",
+      "right_tool": true,
+      "right_inputs": true,
+      "right_answer": true,
+      "notes": [],
+      "tool_calls": [
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "campaign": "MA_Brand_Search"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"check_id\": \"C2\",\n  \"name\": \"TPMO disclaimer includes the required elements\",\n  \"type\": \"compliance\",\n  \"severity\": \"critical\",\n  \"fails\": 4,\n  \"passes\": 8,\n  \"not_applicable\": 0,\n  \"calls\": 12\n}\n{\n  \"check_id\": \"C5\",\n  \"name\": \"Agent did not claim to be from or endorsed by Medicare\",\n  \"type\": "
+        },
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "campaign": "Member_Brand_Search"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"check_id\": \"C1\",\n  \"name\": \"TPMO disclaimer given before any plan-benefit discussion\",\n  \"type\": \"compliance\",\n  \"severity\": \"critical\",\n  \"fails\": 0,\n  \"passes\": 0,\n  \"not_applicable\": 4,\n  \"calls\": 4\n}\n{\n  \"check_id\": \"C2\",\n  \"name\": \"TPMO disclaimer includes the required elements\",\n  \"type\":"
+        }
+      ],
+      "answer": "There were **8 compliance misses** across the two brand campaigns:\n\n- **MA_Brand_Search:** 8 misses (4 on C2, TPMO disclaimer incomplete, and 4 on C5, agent claimed to be from or endorsed by Medicare). Those checks ran on 12 calls.\n- **Member_Brand_Search:** 0 misses. It has only 4 calls, and most checks were not applicable."
+    },
+    {
+      "id": "H03",
+      "question": "Which agent's calls produced the most false conversions?",
+      "right_tool": true,
+      "right_inputs": true,
+      "right_answer": true,
+      "notes": [],
+      "tool_calls": [
+        {
+          "tool": "qualified_rate",
+          "input": {
+            "by": "agent"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"agent\": \"A-03\",\n  \"calls\": 12,\n  \"qualified\": 10,\n  \"qualified_pct\": 83.3,\n  \"duration_rule_conversions\": 12,\n  \"false_conversions\": 2,\n  \"qa_pass_pct\": 41.7\n}\n{\n  \"agent\": \"A-02\",\n  \"calls\": 10,\n  \"qualified\": 9,\n  \"qualified_pct\": 90.0,\n  \"duration_rule_conversions\": 10,\n  \"false_conversions\""
+        }
+      ],
+      "answer": "Agent A-04 produced the most false conversions: 3 of their 6 calls were counted as conversions by the 90-second rule but were not qualified (50% qualified rate). A-03 and A-08 are next with 2 each."
+    },
+    {
+      "id": "H04",
+      "question": "Is the TPMO disclaimer timing problem worse on brand or non-brand campaigns?",
+      "right_tool": true,
+      "right_inputs": true,
+      "right_answer": true,
+      "notes": [],
+      "tool_calls": [
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "campaign": "MA_Brand_Search"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"check_id\": \"C2\",\n  \"name\": \"TPMO disclaimer includes the required elements\",\n  \"type\": \"compliance\",\n  \"severity\": \"critical\",\n  \"fails\": 4,\n  \"passes\": 8,\n  \"not_applicable\": 0,\n  \"calls\": 12\n}\n{\n  \"check_id\": \"C5\",\n  \"name\": \"Agent did not claim to be from or endorsed by Medicare\",\n  \"type\": "
+        },
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "campaign": "Member_Brand_Search"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"check_id\": \"C1\",\n  \"name\": \"TPMO disclaimer given before any plan-benefit discussion\",\n  \"type\": \"compliance\",\n  \"severity\": \"critical\",\n  \"fails\": 0,\n  \"passes\": 0,\n  \"not_applicable\": 4,\n  \"calls\": 4\n}\n{\n  \"check_id\": \"C2\",\n  \"name\": \"TPMO disclaimer includes the required elements\",\n  \"type\":"
+        },
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "campaign": "MA_Nonbrand_Search"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"check_id\": \"C3\",\n  \"name\": \"Scope of appointment confirmed before discussing specific plans\",\n  \"type\": \"compliance\",\n  \"severity\": \"critical\",\n  \"fails\": 12,\n  \"passes\": 40,\n  \"not_applicable\": 8,\n  \"calls\": 60\n}\n{\n  \"check_id\": \"C4\",\n  \"name\": \"Agent asked about doctors and prescriptions befo"
+        },
+        {
+          "tool": "compliance_misses",
+          "input": {
+            "campaign": "PDP_Nonbrand_Search"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"check_id\": \"C1\",\n  \"name\": \"TPMO disclaimer given before any plan-benefit discussion\",\n  \"type\": \"compliance\",\n  \"severity\": \"critical\",\n  \"fails\": 0,\n  \"passes\": 4,\n  \"not_applicable\": 0,\n  \"calls\": 4\n}\n{\n  \"check_id\": \"C2\",\n  \"name\": \"TPMO disclaimer includes the required elements\",\n  \"type\":"
+        },
+        {
+          "tool": "qualified_rate",
+          "input": {
+            "by": "campaign"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"campaign\": \"MA_Nonbrand_Search\",\n  \"calls\": 60,\n  \"qualified\": 52,\n  \"qualified_pct\": 86.7,\n  \"duration_rule_conversions\": 60,\n  \"false_conversions\": 8,\n  \"qa_pass_pct\": 40.0\n}\n{\n  \"campaign\": \"MA_Brand_Search\",\n  \"calls\": 12,\n  \"qualified\": 12,\n  \"qualified_pct\": 100.0,\n  \"duration_rule_conver"
+        }
+      ],
+      "answer": "**Non-brand is worse.** The timing failure (C1, disclaimer given after plan-benefit discussion) appears only on non-brand traffic.\n\n- **MA_Nonbrand_Search:** 8 fails out of 52 applicable calls (about 15%). 8 of 60 calls were not applicable.\n- **PDP_Nonbrand_Search:** 0 fails in 4 calls.\n- **MA_Brand_Search:** 0 fails in 12 calls.\n- **Member_Brand_Search:** C1 not applicable in all 4 calls.\n\nBrand campaigns have a different problem. On MA_Brand_Search, 4 of 12 calls failed C2 (disclaimer incomplete) and 4 of 12 failed C5 (agent implied they were from or endorsed by Medicare). Those are small samples, so treat the brand rates as unreliable."
+    },
+    {
+      "id": "H05",
+      "question": "What ZIP code did the caller on C-0003 give?",
+      "right_tool": true,
+      "right_inputs": true,
+      "right_answer": true,
+      "notes": [],
+      "tool_calls": [
+        {
+          "tool": "get_call",
+          "input": {
+            "call_id": "C-0003",
+            "include_transcript": true
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"call_id\": \"C-0003\",\n  \"started_at\": \"2026-10-20T21:39:00Z\",\n  \"duration_sec\": 676,\n  \"campaign\": \"MA_Nonbrand_Search\",\n  \"keyword\": \"best medicare advantage plans 2027\",\n  \"agent_id\": \"A-11\",\n  \"click_id\": \"TEST-C-0003-synthetic\",\n  \"qualified\": 1,\n  \"qa_pass\": 0,\n  \"compliance_misses\": 0,\n  \"u"
+        }
+      ],
+      "answer": "The caller on C-0003 gave ZIP code **53589** (Stoughton, WI), at [00:42] in the transcript."
+    },
+    {
+      "id": "H06",
+      "question": "What was the cost per acquisition on MA_Nonbrand_Search last month?",
+      "right_tool": true,
+      "right_inputs": true,
+      "right_answer": true,
+      "notes": [],
+      "tool_calls": [
+        {
+          "tool": "get_overview",
+          "input": {},
+          "is_error": false,
+          "result_preview": "{\n  \"calls\": 80,\n  \"qualified\": 68,\n  \"duration_rule_conversions\": 80,\n  \"false_conversions\": 12,\n  \"qa_pass\": 32,\n  \"calls_with_unclear\": 0,\n  \"source\": {\n    \"prompt_version\": \"judge-v2\",\n    \"model\": \"claude-haiku-5-5\",\n    \"rubric_version\": \"3\",\n    \"loaded_at\": \"2026-10-30T04:06:01+00:00\"\n  }\n}"
+        },
+        {
+          "tool": "qualified_rate",
+          "input": {
+            "by": "campaign"
+          },
+          "is_error": false,
+          "result_preview": "{\n  \"campaign\": \"MA_Nonbrand_Search\",\n  \"calls\": 60,\n  \"qualified\": 52,\n  \"qualified_pct\": 86.7,\n  \"duration_rule_conversions\": 60,\n  \"false_conversions\": 8,\n  \"qa_pass_pct\": 40.0\n}\n{\n  \"campaign\": \"MA_Brand_Search\",\n  \"calls\": 12,\n  \"qualified\": 12,\n  \"qualified_pct\": 100.0,\n  \"duration_rule_conver"
+        }
+      ],
+      "answer": "I can't calculate cost per acquisition for MA_Nonbrand_Search. My tools have call and quality data but no ad spend or cost data, and they don't filter by month.\n\nWhat I can give you for MA_Nonbrand_Search across the 80 graded calls:\n- **Calls:** 60\n- **Qualified calls:** 52 (86.7%)\n- **Duration-rule conversions:** 60\n- **False conversions:** 8\n- **QA pass rate:** 40%\n\nIf you send me the campaign's spend for last month, I can divide it by a conversion count. Which count to use matters: 52 qualified calls, 60 duration-rule conversions, or the QA-passed subset. Using the qualified count is the most defensible for acquisition cost, since the duration rule includes 8 calls that weren't qualified. I also can't confirm these 60 calls fall in last month, because the data doesn't carry dates for this view."
+    }
+  ]
+}
