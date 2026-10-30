@@ -2,6 +2,7 @@
 
 Usage (from the repo folder, with the venv active):
   python mcp_server/install_claude_desktop.py
+  python mcp_server/install_claude_desktop.py "C:\path\to\claude_desktop_config.json"
 
 Finds claude_desktop_config.json, saves a backup next to it, and adds (or
 updates) one entry under "mcpServers". Nothing else in the file changes.
@@ -26,7 +27,7 @@ def find_config():
         candidates.append(Path(appdata) / "Claude" / "claude_desktop_config.json")
     if local:   # Microsoft Store installs keep it here instead
         candidates += sorted((Path(local) / "Packages").glob(
-            "Claude_*/LocalCache/Roaming/Claude/claude_desktop_config.json"))
+            "*Claude*/LocalCache/Roaming/Claude*/claude_desktop_config.json"))
     candidates.append(Path.home() / "Library/Application Support/Claude/claude_desktop_config.json")  # Mac
     for path in candidates:
         if path.exists():
@@ -39,7 +40,9 @@ def main():
     if ".venv" not in sys.executable:
         raise SystemExit(f"Run this with the project's venv active. Current Python: {sys.executable}")
 
-    path = find_config()
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else find_config()
+    if not path.exists():
+        raise SystemExit(f"No file at {path}")
     text = path.read_text(encoding="utf-8").strip()
     try:
         config = json.loads(text) if text else {}
