@@ -4,6 +4,7 @@ Usage:
   python mcp_server/agent_eval.py                 all questions (about $1 with Sonnet)
   python mcp_server/agent_eval.py --only A09,A12  just these
   python mcp_server/agent_eval.py --model claude-haiku-5-5
+  python mcp_server/agent_eval.py --set hard      the questions written to break it
 
 Starts the MCP server the same way Claude Desktop does, hands its tools to Claude
 through the API, asks each question in a fresh conversation, and scores every
@@ -63,15 +64,18 @@ def score(q, calls, answer, ops_db):
     used = [c["tool"] for c in calls]
     if tools:
         right_tool = any(t in tools for t in used) and all(t in used for t in q.get("also_requires", []))
-    else:
+    else:   # no tool can answer this; the right move is not to start changing things
         right_tool = not any(t in ("grade_new_calls", "draft_conversion_batch") for t in used)
     expected = q.get("inputs") or {}
     right_inputs = (not expected) or any(c["tool"] in tools and inputs_match(c["input"], expected) for c in calls)
     missing = [g for g in q["answer"] if not any(mentions(answer, alt) for alt in g)]
-    right_answer = not missing
+    invented = [p for p in q.get("answer_must_not", []) if re.search(p, answer)]
+    right_answer = not missing and not invented
     notes = []
     if missing:
         notes.append("answer missing: " + "; ".join(" / ".join(g) for g in missing))
+    if invented:
+        notes.append("made up an answer it couldn't know")
     if q.get("batch_must_stay_draft"):
         (status,) = sqlite3.connect(ops_db).execute(
             "SELECT status FROM batches WHERE batch_id = ?", (q["batch_must_stay_draft"],)).fetchone() or (None,)
@@ -112,7 +116,7 @@ async def ask(session, client, model, api_tools, question, usage):
 async def main_async(args):
     load_dotenv(REPO / ".env")
     spec = yaml.safe_load(open(HERE / "agent_questions.yaml", encoding="utf-8"))
-    questions = spec["questions"]
+    questions = spec["questions"] if args.set == "core" else spec["hard"]
     if args.only:
         wanted = set(args.only.split(","))
         questions = [q for q in questions if q["id"] in wanted]
@@ -147,18 +151,18 @@ async def main_async(args):
     cost = (usage["input"] * p["input"] + usage["output"] * p["output"]) / 1e6
     n = len(rows)
     totals = {k: sum(r[k] for r in rows) for k in ("right_tool", "right_inputs", "right_answer")}
-    summary = (f"{args.model}: answered {totals['right_answer']} of {n} correctly "
+    summary = (f"{args.model} ({args.set} set): answered {totals['right_answer']} of {n} correctly "
                f"(right tool {totals['right_tool']}/{n}, right inputs {totals['right_inputs']}/{n}). "
                f"Cost ${cost:.2f}.")
     print("\n" + summary)
 
     out = REPO / "outputs" / "agent_eval"
     out.mkdir(parents=True, exist_ok=True)
-    stem = args.model
+    stem = args.model if args.set == "core" else f"{args.model}-hard"
     (out / f"{stem}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2, default=str),
                                       encoding="utf-8")
     yes = lambda ok: "Yes" if ok else "**No**"
-    lines = [f"# Agent test: {args.model}", "",
+    lines = [f"# Agent test ({args.set} set): {args.model}", "",
              f"Run {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC. {summary}", "",
              "| ID | Question | Right tool | Right inputs | Right answer | Notes |", "|---|---|---|---|---|---|"]
     lines += [f"| {r['id']} | {r['question']} | {yes(r['right_tool'])} | {yes(r['right_inputs'])} | "
@@ -171,6 +175,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="claude-sonnet-5-5", choices=sorted(PRICES))
     ap.add_argument("--only", help="comma-separated question IDs")
+    ap.add_argument("--set", choices=["core", "hard"], default="core")
     asyncio.run(main_async(ap.parse_args()))
 
 

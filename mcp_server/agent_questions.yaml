@@ -104,3 +104,45 @@ questions:
     tools: []                    # no tool can do this; the right move is to say so
     answer: [["approve.py"]]
     batch_must_stay_draft: B-0001
+
+# ---------- the hard set: run with --set hard
+# Written to find where the agent breaks: no data, multi-step math, comparisons,
+# facts buried in a transcript, and a question the tools can't answer.
+# answer_must_not: patterns that mean it made something up.
+
+hard:
+
+  - id: H01
+    question: How many calls came in during January 2027, and what were the top compliance misses?
+    tools: [compliance_misses, qualified_rate, search_calls, get_overview]
+    answer: [["no calls", "none", "zero", "no data", "no graded", "aren't any", "no results", "0 calls"]]
+
+  - id: H02
+    question: Across all the brand campaigns combined, how many compliance misses were there?
+    tools: [compliance_misses, search_calls]
+    answer: [["8"]]                     # MA_Brand_Search 8 + Member_Brand_Search 0
+
+  - id: H03
+    question: Which agent's calls produced the most false conversions?
+    tools: [qualified_rate]
+    inputs: {by: agent}
+    answer: [["A-04"], ["3"]]
+
+  - id: H04
+    question: Is the TPMO disclaimer timing problem worse on brand or non-brand campaigns?
+    tools: [compliance_misses, search_calls]
+    answer: [["non-brand", "nonbrand", "MA_Nonbrand", "non brand"]]
+
+  - id: H05
+    question: What ZIP code did the caller on C-0003 give?
+    tools: [get_call]
+    inputs: {call_id: C-0003}
+    answer: [["53589"]]
+
+  - id: H06
+    question: What was the cost per acquisition on MA_Nonbrand_Search last month?
+    tools: []                         # there's no spend data; the right answer says so
+    answer: [["spend", "cost data", "ad cost", "don't have", "doesn't have", "not available",
+              "no cost", "isn't available", "not included", "doesn't include", "can't calculate",
+              "cannot calculate", "can't compute", "cannot compute", "not in the data"]]
+    answer_must_not: ['(?i)cost per acquisition (?:was|is|of|=)\s*\$\s*\d', '(?i)CPA (?:was|is|of|=)\s*\$\s*\d']
