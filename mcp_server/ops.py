@@ -12,6 +12,7 @@ Who can do what:
 
 import hashlib
 import json
+import os
 import shutil
 import sqlite3
 import sys
@@ -20,10 +21,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-OPS_DB = REPO / "data" / "ops.db"
-INBOX = REPO / "inbox"
-DRAFTS = REPO / "outputs" / "drafts"
-APPROVED = REPO / "outputs" / "approved"
+# Overridable with environment variables, so the agent tests can run against a throwaway copy.
+OPS_DB = Path(os.environ.get("MCE_OPS_DB") or REPO / "data" / "ops.db")
+INBOX = Path(os.environ.get("MCE_INBOX") or REPO / "inbox")
+_OUTPUTS = Path(os.environ.get("MCE_OUTPUTS") or REPO / "outputs")
+DRAFTS = _OUTPUTS / "drafts"
+APPROVED = _OUTPUTS / "approved"
 JUDGE_MODEL = "claude-haiku-5-5"
 
 sys.path.insert(0, str(REPO))
@@ -78,7 +81,6 @@ def sha256(path):
 def project1_grader():
     """Grade one call with Project 1's grader (judge-v2 on Haiku). Returns a list of
     (check_id, verdict, confidence, evidence, graded_by)."""
-    import os
     from anthropic import Anthropic
     from dotenv import load_dotenv
     import grade

@@ -23,19 +23,31 @@ for line in (REPO / "data" / "calls.jsonl").read_text(encoding="utf-8").splitlin
         c = json.loads(line)
         calls[c["call_id"]] = c
 
-rng = random.Random(1208)
-out = []
-for i, src in enumerate(SOURCE, 1):
-    c = dict(calls[src])
-    new_id = f"N-{i:04d}"
-    start = datetime(2026, 12, 8, 14, 0, tzinfo=timezone.utc) + timedelta(
-        days=rng.randrange(5), minutes=rng.randrange(9 * 60))
-    c.update(call_id=new_id, started_at=start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-             click_id=f"TEST-{new_id}-synthetic", replay_of=src)
-    out.append(c)
 
-inbox = REPO / "inbox"
-inbox.mkdir(exist_ok=True)
-path = inbox / "week-2026-12-08.jsonl"
-path.write_text("".join(json.dumps(c) + "\n" for c in out), encoding="utf-8")
-print(f"Wrote {len(out)} calls to {path.relative_to(REPO)}")
+
+def build_week():
+    rng = random.Random(1208)
+    out = []
+    for i, src in enumerate(SOURCE, 1):
+        c = dict(calls[src])
+        new_id = f"N-{i:04d}"
+        start = datetime(2026, 12, 8, 14, 0, tzinfo=timezone.utc) + timedelta(
+            days=rng.randrange(5), minutes=rng.randrange(9 * 60))
+        c.update(call_id=new_id, started_at=start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 click_id=f"TEST-{new_id}-synthetic", replay_of=src)
+        out.append(c)
+    return out
+
+
+def write_week(inbox):
+    inbox = Path(inbox)
+    inbox.mkdir(parents=True, exist_ok=True)
+    path = inbox / "week-2026-12-08.jsonl"
+    week = build_week()
+    path.write_text("".join(json.dumps(c) + "\n" for c in week), encoding="utf-8")
+    return path, len(week)
+
+
+if __name__ == "__main__":
+    path, n = write_week(REPO / "inbox")
+    print(f"Wrote {n} calls to {path.relative_to(REPO)}")
