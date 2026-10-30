@@ -4,7 +4,7 @@
 # Verdicts are pass / fail / na. "pass" ALWAYS means the good thing happened.
 # Never renumber or reuse an ID. If a definition changes, bump `version`.
 
-version: 1
+version: 2   # v2: C4 defines what counts as a recommendation
 rules_as_of: "CMS CY2027 marketing rules (in effect for marketing from Oct 1, 2026)"
 
 verdicts: [pass, fail, na]
@@ -193,6 +193,11 @@ checks:
     applies_when: "The agent recommends or enrolls the caller in a plan."
     pass_when: "The agent asks about doctors AND prescriptions before the recommendation."
     fail_when: "Either topic is skipped, or asked only after the recommendation."
+    recommendation_means: >
+      The first time the agent says or implies a specific plan suits this
+      caller ("a plan I really like for folks in your situation", "you're
+      going to love this one"). Naming a plan only to check whether a doctor
+      is in network is not a recommendation.
     na_when: "No plan is recommended."
     pass_example: |
       [02:10] agent: Do you have a primary doctor or specialists you want to keep?
@@ -204,6 +209,7 @@ checks:
     edge_cases:
       - "Caller volunteers their meds without being asked. Counts as covered."
       - "Caller says they take no prescriptions. Counts as covered."
+      - "Agent pitches a plan as a great fit early, asks about doctors and drugs later, then recommends it again. Fails: the early pitch is the recommendation."
 
   - id: C5
     name: Agent did not claim to be from or endorsed by Medicare
