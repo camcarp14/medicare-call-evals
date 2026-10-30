@@ -1,4 +1,4 @@
-"""Add this MCP server to Claude Desktop's config, keeping everything else.
+r"""Add this MCP server to Claude Desktop's config, keeping everything else.
 
 Usage (from the repo folder, with the venv active):
   python mcp_server/install_claude_desktop.py
