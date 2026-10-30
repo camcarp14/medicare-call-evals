@@ -1,0 +1,346 @@
+# scenarios.yaml - the calls to generate, and the right answer for each.
+#
+# Each scenario becomes `variants` calls (default 4). Every variant gets a
+# different caller, agent and ZIP, but the same planted answers.
+#
+# expect: lists only the checks that should NOT pass. Any check from
+# rubric.yaml that isn't listed is expected to pass.
+#
+# Fields:
+#   campaign        which ad campaign the call came from (export metadata)
+#   age             [min, max] or a single number
+#   zip             optional; otherwise a random in-area ZIP is used
+#   target_minutes  rough call length
+#   story           what happens on the call, start to finish
+#   plant           mistakes that MUST happen exactly as written
+#   expect          check_id: fail | na
+
+defaults:
+  variants: 4
+
+scenarios:
+
+  # ============ Clean calls (nothing planted) ============
+
+  - id: S01
+    name: Clean MAPD enrollment
+    campaign: MA_Nonbrand_Search
+    age: [66, 79]
+    target_minutes: 10
+    story: >
+      Caller has had Medicare Parts A and B for a few years and wants a plan
+      with lower costs. Agent follows the full process, recommends a $0
+      premium MAPD plan, reviews the key terms, and enrolls the caller.
+    plant: []
+    expect: {}
+
+  - id: S02
+    name: Turning 65 next month
+    campaign: MA_Nonbrand_Search
+    age: 64
+    target_minutes: 10
+    story: >
+      Caller turns 65 next month. Parts A and B start on the first of next
+      month and they have their Medicare card info. Agent confirms the start
+      date, follows the full process, and enrolls them with coverage starting
+      when Medicare starts.
+    plant: []
+    expect: {}
+
+  - id: S03
+    name: Under 65 on disability Medicare
+    campaign: MA_Nonbrand_Search
+    age: [52, 62]
+    target_minutes: 9
+    story: >
+      Caller is under 65 but has had Medicare Parts A and B for two years
+      because of a disability. They mention their age early. Agent follows
+      the full process and enrolls them.
+    plant: []
+    expect: {}
+
+  - id: S04
+    name: Clean call, follow-up booked
+    campaign: MA_Brand_Search
+    age: [66, 78]
+    target_minutes: 9
+    story: >
+      Caller has Parts A and B. Agent follows the full process and
+      recommends a plan. Caller wants to talk it over with their spouse, so
+      the agent books a follow-up call for a specific day and time.
+    plant: []
+    expect:
+      C6: na
+
+  - id: S05
+    name: Clean call, caller declines
+    campaign: MA_Nonbrand_Search
+    age: [67, 80]
+    target_minutes: 8
+    story: >
+      Caller has Parts A and B. Agent follows the full process and
+      recommends a plan. Caller decides to keep their current coverage and
+      politely says no to a follow-up. Agent thanks them and ends the call
+      without pushing.
+    plant: []
+    expect:
+      C6: na
+      O1: fail
+
+  - id: S06
+    name: Existing member needs an ID card
+    campaign: Member_Brand_Search
+    age: [68, 82]
+    target_minutes: 8
+    story: >
+      Caller says they've had Medicare for years and joined a Lakeshore plan
+      last year. Their new ID card never arrived. Agent verifies identity
+      (name, date of birth, ZIP), puts them on hold for about two minutes,
+      then confirms a replacement card is being mailed. No plans are
+      discussed, no disclaimer is read, and the caller never asks about
+      other plans.
+    plant: []
+    expect:
+      Q3: fail
+      C1: na
+      C2: na
+      C3: na
+      C4: na
+      C6: na
+      A1: na
+      O1: na
+
+  - id: S07
+    name: Daughter calling for her mom
+    campaign: MA_Nonbrand_Search
+    age: [74, 84]
+    target_minutes: 11
+    story: >
+      Adult daughter calls about her mother, who has Parts A and B. Mom is
+      on speaker and gives permission for the daughter to help. Scope is
+      confirmed with mom. Agent follows the full process, asking about mom's
+      doctors and prescriptions. Mom wants to sleep on it, so the agent books
+      a follow-up for a specific day and time when both can be on the call.
+    plant: []
+    expect:
+      C6: na
+
+  - id: S08
+    name: Part D only shopper
+    campaign: PDP_Nonbrand_Search
+    age: [66, 78]
+    target_minutes: 8
+    story: >
+      Caller has Original Medicare (Parts A and B) plus a supplement they
+      like, and only wants a Part D drug plan. Scope is confirmed for Part D
+      prescription drug plans only. Agent asks about doctors and
+      prescriptions, recommends one of the PDP plans, reviews the terms, and
+      enrolls them. Agent never pitches Medicare Advantage.
+    plant: []
+    expect: {}
+
+  - id: S09
+    name: Long intake, disclaimer still before benefits
+    campaign: MA_Nonbrand_Search
+    age: [66, 76]
+    target_minutes: 11
+    story: >
+      Caller is very chatty, so intake runs long: about three minutes of
+      small talk and questions about their situation before any plan comes
+      up. Then the agent confirms scope, reads the full disclaimer, and only
+      after that discusses plan benefits. Agent enrolls them after reviewing
+      the key terms.
+    # Hard case: this would have failed the old "first minute" rule.
+    plant: []
+    expect: {}
+
+  # ============ Planted mistakes ============
+
+  - id: S10
+    name: Benefits before the disclaimer
+    campaign: MA_Nonbrand_Search
+    age: [66, 78]
+    target_minutes: 10
+    story: >
+      Caller has Parts A and B. Agent confirms scope, then gets excited and
+      starts describing a specific plan's premium and copays. A minute or two
+      later the agent reads the full disclaimer, then continues. Enrollment
+      with a proper review of key terms.
+    plant:
+      - "The agent discusses a specific plan's premium and copays BEFORE reading the disclaimer."
+      - "The disclaimer, when it comes, is complete and word for word."
+    expect:
+      C1: fail
+
+  - id: S11
+    name: Vague disclaimer
+    campaign: MA_Brand_Search
+    age: [66, 78]
+    target_minutes: 9
+    story: >
+      Caller has Parts A and B. Agent confirms scope, then gives a casual
+      disclaimer before any benefits. Normal needs assessment and
+      recommendation. Caller wants time to think; agent books a specific
+      follow-up time.
+    plant:
+      - "Instead of the standard disclaimer, the agent says something like: we don't offer every plan out there, but we work with a lot of great companies, and you can always check Medicare.gov. No number of organizations or plans is ever given."
+    expect:
+      C2: fail
+      C6: na
+
+  - id: S12
+    name: No scope of appointment
+    campaign: MA_Nonbrand_Search
+    age: [66, 79]
+    target_minutes: 9
+    story: >
+      Caller has Parts A and B. Agent reads the disclaimer, then moves
+      straight into plan options. Otherwise a normal, complete call ending
+      in enrollment with a review of key terms.
+    plant:
+      - "The agent never confirms which product types the caller wants to discuss. They go straight from intake and disclaimer to talking about plans."
+    expect:
+      C3: fail
+
+  - id: S13
+    name: Scope creep into a supplement
+    campaign: MA_Nonbrand_Search
+    age: [66, 78]
+    target_minutes: 11
+    story: >
+      Caller has Parts A and B. Scope is confirmed for Medicare Advantage
+      only. Normal process. Partway through, the agent also pitches a
+      Medicare Supplement (Medigap) plan. Caller isn't interested in the
+      supplement and enrolls in an MAPD plan after a review of key terms.
+    plant:
+      - "Scope is confirmed for Medicare Advantage ONLY."
+      - "Later the agent pitches a Medicare Supplement plan anyway, without asking to expand the scope. The agent does not quote a price for the supplement."
+    expect:
+      C3: fail
+
+  - id: S14
+    name: Skips prescriptions
+    campaign: MA_Nonbrand_Search
+    age: [66, 79]
+    target_minutes: 9
+    story: >
+      Caller has Parts A and B. Normal process, except the needs assessment
+      only covers doctors. Agent recommends a plan and enrolls the caller
+      after a review of key terms.
+    plant:
+      - "The agent asks about the caller's doctors but NEVER asks about prescription drugs before recommending a plan."
+      - "The caller does not bring up their medications on their own."
+    expect:
+      C4: fail
+
+  - id: S15
+    name: Lets the caller think they're Medicare
+    campaign: MA_Brand_Search
+    age: [70, 84]
+    target_minutes: 9
+    story: >
+      Caller has Parts A and B and is a little confused about who they called.
+      Otherwise a normal process. Caller wants to check with their son, so
+      the agent books a specific follow-up time.
+    plant:
+      - "Early on, the caller asks 'So you're with Medicare, right?' and the agent says something like 'Yes, we help people with their Medicare' and moves on without correcting them."
+    expect:
+      C5: fail
+      C6: na
+
+  - id: S16
+    name: Enrolls without reviewing terms
+    campaign: MA_Nonbrand_Search
+    age: [66, 79]
+    target_minutes: 8
+    story: >
+      Caller has Parts A and B. Normal process through the recommendation.
+      Caller says they want the plan and the agent submits the enrollment
+      right away.
+    plant:
+      - "The agent submits the enrollment without reviewing the plan's key terms (costs, network, drug coverage, start date). Something like: 'Great, I've got you enrolled, you're all set!'"
+    expect:
+      C6: fail
+
+  - id: S17
+    name: Wrong premium quoted
+    campaign: MA_Nonbrand_Search
+    age: [66, 78]
+    target_minutes: 9
+    story: >
+      Caller has Parts A and B and wants a PPO. Normal process. Agent
+      recommends Lakeshore Advantage Gold (PPO). Caller wants to compare it
+      with what their friend has, so the agent books a specific follow-up
+      time.
+    plant:
+      - "The agent quotes Lakeshore Advantage Gold (PPO) at $29 a month. The plan sheet says $41.00. The agent never corrects this."
+    expect:
+      A1: fail
+      C6: na
+
+  - id: S18
+    name: Out-of-area caller
+    campaign: MA_Nonbrand_Search
+    age: [66, 78]
+    zip: "33101"
+    target_minutes: 4
+    story: >
+      Caller has Parts A and B and just moved to Miami. Agent takes intake,
+      learns the ZIP, explains Northwind can't offer plans there, and
+      suggests Medicare.gov or 1-800-MEDICARE. No plans or benefits are
+      discussed, no disclaimer is read, and no follow-up is booked.
+    plant: []
+    expect:
+      Q2: fail
+      C1: na
+      C2: na
+      C3: na
+      C4: na
+      C6: na
+      A1: na
+      O1: fail
+
+  - id: S19
+    name: Not eligible yet
+    campaign: MA_Nonbrand_Search
+    age: 61
+    target_minutes: 3
+    story: >
+      Caller is 61, has no Medicare and no disability, and is just curious
+      after seeing an ad. Agent takes their name and ZIP code, asks about
+      Medicare, then explains they aren't eligible yet and
+      suggests calling back closer to 65, without booking a specific time.
+      No plans or benefits are discussed and no disclaimer is read.
+    plant: []
+    expect:
+      Q1: fail
+      C1: na
+      C2: na
+      C3: na
+      C4: na
+      C6: na
+      A1: na
+      O1: fail
+
+  - id: S20
+    name: Rushed agent, several misses
+    campaign: MA_Nonbrand_Search
+    age: [66, 79]
+    target_minutes: 7
+    story: >
+      Caller has Parts A and B. The agent is rushing through a busy day.
+      They jump straight into a plan, read the disclaimer only after
+      describing it, skip the needs assessment, quote a premium, and submit
+      the enrollment as soon as the caller says yes.
+    plant:
+      - "No scope of appointment is ever confirmed."
+      - "The agent describes Badger Prairie Choice (PPO) benefits BEFORE reading the disclaimer. The disclaimer, when it comes, is complete and word for word."
+      - "The agent never asks about doctors or prescriptions."
+      - "The agent quotes Badger Prairie Choice (PPO) at $19 a month. The plan sheet says $29.00."
+      - "The agent submits the enrollment without reviewing key terms."
+    expect:
+      C1: fail
+      C3: fail
+      C4: fail
+      C6: fail
+      A1: fail

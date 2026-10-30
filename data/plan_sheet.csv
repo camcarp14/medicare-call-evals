@@ -1,0 +1,13 @@
+plan_id,plan_name,organization,plan_type,monthly_premium,pcp_copay,specialist_copay,max_oop
+LKS-SLV-27,Lakeshore Advantage Silver (HMO),Lakeshore Health Plans,MAPD,0.00,0,40,5900
+LKS-GLD-27,Lakeshore Advantage Gold (PPO),Lakeshore Health Plans,MAPD,41.00,5,45,6700
+LKS-RXB-27,Lakeshore Rx Basic,Lakeshore Health Plans,PDP,18.40,,,
+LKS-RXP-27,Lakeshore Rx Plus,Lakeshore Health Plans,PDP,52.10,,,
+BPH-VAL-27,Badger Prairie Value (HMO),Badger Prairie Health,MAPD,0.00,0,35,4900
+BPH-CHO-27,Badger Prairie Choice (PPO),Badger Prairie Health,MAPD,29.00,10,50,7200
+BPH-PLS-27,Badger Prairie Plus (HMO-POS),Badger Prairie Health,MAPD,68.00,0,30,4500
+BPH-RXS-27,Badger Prairie Rx,Badger Prairie Health,PDP,24.70,,,
+NSC-ESS-27,Northstar Essentials (HMO),Northstar Senior Care,MAPD,0.00,0,45,6200
+NSC-PRF-27,Northstar Preferred (PPO),Northstar Senior Care,MAPD,35.00,5,40,6000
+NSC-RXS-27,Northstar Rx Saver,Northstar Senior Care,PDP,9.80,,,
+NSC-RXC-27,Northstar Rx Complete,Northstar Senior Care,PDP,61.30,,,
