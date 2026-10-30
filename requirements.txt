@@ -3,3 +3,4 @@ python-dotenv
 pyyaml
 pydantic
 pytest
+mcp[cli]>=2.3,<3
