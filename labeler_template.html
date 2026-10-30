@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Labeler</title>
+<style>
+:root{
+  --bg:#F4F5F8; --surface:#FFF; --surface-2:#ECEEF3; --ink:#161A26; --muted:#5D6578; --line:#D9DDE6;
+  --accent:#2F4FD8; --accent-soft:#E3E8FD;
+  --pass:#17784A; --pass-soft:#DDF2E6; --fail:#B3382A; --fail-soft:#FBE3DE; --na:#6A6F7E; --na-soft:#E6E8EE;
+  --agent:#2F4FD8; --caller:#8A4B0F;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F121A; --surface:#171B26; --surface-2:#202533; --ink:#E8EBF3; --muted:#9AA2B6; --line:#2C3242;
+    --accent:#8DA2FF; --accent-soft:#232C4F;
+    --pass:#5ED394; --pass-soft:#163322; --fail:#FF8F7C; --fail-soft:#3A1B15; --na:#A9AFBF; --na-soft:#262B38;
+    --agent:#8DA2FF; --caller:#F2B36F;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0;font-weight:650}
+.progress{flex:1;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.bar{flex:0 1 220px;height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+main{flex:1;display:grid;grid-template-columns:150px 1fr 400px;min-height:0}
+#list{overflow:auto;border-right:1px solid var(--line);background:var(--surface)}
+#list div{padding:5px 12px;font-family:var(--mono);font-size:12.5px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+#list div:hover{background:var(--surface-2)}
+#list div.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#list span{width:8px;height:8px;border-radius:50%;background:var(--line)}
+#list span.part{background:var(--accent);opacity:.45}
+#list span.done{background:var(--pass)}
+#call{overflow:auto;padding:16px 22px}
+.meta{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:12px}
+.turn{display:grid;grid-template-columns:48px 58px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--surface-2)}
+.turn .t{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:1px}
+.turn .who{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding-top:2px}
+.turn.agent .who{color:var(--agent)} .turn.caller .who{color:var(--caller)}
+#panel{overflow:auto;border-left:1px solid var(--line);background:var(--surface);padding:12px}
+.check{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px}
+.check.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.check .head{display:flex;gap:8px;align-items:baseline;cursor:pointer}
+.check .id{font-family:var(--mono);font-weight:700;font-size:12px;color:var(--muted)}
+.check .name{font-weight:600;flex:1}
+.check .rules{display:none;font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+.check.active .rules{display:block}
+.check .rules b{color:var(--ink);font-weight:600}
+.check .rules p{margin:3px 0}
+.btns{display:flex;gap:6px;margin-top:7px}
+.btns button{flex:1;padding:4px 0;font-size:12.5px}
+.btns button.sel.pass{background:var(--pass-soft);border-color:var(--pass);color:var(--pass);font-weight:650}
+.btns button.sel.fail{background:var(--fail-soft);border-color:var(--fail);color:var(--fail);font-weight:650}
+.btns button.sel.na{background:var(--na-soft);border-color:var(--na);color:var(--na);font-weight:650}
+textarea{width:100%;min-height:64px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);resize:vertical}
+.keys{font-size:12px;color:var(--muted);margin:10px 0 0}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:3px;padding:0 4px;background:var(--surface-2)}
+.nav{display:flex;gap:6px;margin-bottom:10px}
+.nav button{flex:1}
+@media (max-width:900px){main{grid-template-columns:1fr}#list{display:none}#panel{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Call Labeler</h1>
+  <div class="progress"><div class="bar"><i id="barfill"></i></div><span id="count"></span></div>
+  <button id="import">Import CSV</button>
+  <button id="export" class="primary">Export CSV</button>
+  <input type="file" id="file" accept=".csv" hidden>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section id="call"></section>
+  <aside id="panel"></aside>
+</main>
+<script>
+"use strict";
+const DATA = __DATA__;
+const KEY = "mce-labels-rubric-v" + DATA.version;
+const CHECKS = DATA.checks, CALLS = DATA.calls;
+
+let labels = {};
+try { labels = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { labels = {}; }
+let idx = 0, active = 0;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(labels)); } catch (e) {} }
+function rec(id) { return labels[id] || (labels[id] = { verdicts: {}, notes: "" }); }
+function nDone(id) { const r = labels[id]; return r ? CHECKS.filter(c => r.verdicts[c.id]).length : 0; }
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+
+function renderList() {
+  document.getElementById("list").innerHTML = CALLS.map((c, i) => {
+    const n = nDone(c.call_id);
+    const cls = n === CHECKS.length ? "done" : n ? "part" : "";
+    return `<div data-i="${i}" class="${i === idx ? "on" : ""}">${c.call_id}<span class="${cls}"></span></div>`;
+  }).join("");
+  const done = CALLS.filter(c => nDone(c.call_id) === CHECKS.length).length;
+  document.getElementById("count").textContent = `${done} of ${CALLS.length} calls fully labeled`;
+  document.getElementById("barfill").style.width = (100 * done / CALLS.length) + "%";
+  const on = document.querySelector("#list .on");
+  if (on) on.scrollIntoView({ block: "nearest" });
+}
+
+function renderCall() {
+  const c = CALLS[idx];
+  const m = Math.floor(c.duration_sec / 60), s = String(c.duration_sec % 60).padStart(2, "0");
+  document.getElementById("call").innerHTML =
+    `<div class="meta">${c.call_id} · ${m}:${s} · ${esc(c.campaign)}</div>` +
+    c.transcript.map(t => `<div class="turn ${t.speaker}"><span class="t">${t.t}</span>` +
+      `<span class="who">${t.speaker}</span><span>${esc(t.text)}</span></div>`).join("");
+  document.getElementById("call").scrollTop = 0;
+}
+
+function renderPanel() {
+  const c = CALLS[idx], r = rec(c.call_id);
+  document.getElementById("panel").innerHTML =
+    `<div class="nav"><button data-go="-1">◀ Prev</button><button data-go="next">Next unlabeled</button><button data-go="1">Next ▶</button></div>` +
+    CHECKS.map((k, i) => {
+      const v = r.verdicts[k.id] || "";
+      const rule = (label, txt) => txt ? `<p><b>${label}</b> ${esc(txt)}</p>` : "";
+      return `<div class="check ${i === active ? "active" : ""}" data-k="${i}">
+        <div class="head"><span class="id">${k.id}</span><span class="name">${esc(k.name)}</span></div>
+        <div class="rules">${rule("Applies:", k.applies_when)}${rule("Pass:", k.pass_when)}${rule("Fail:", k.fail_when)}${rule("N/A:", k.na_when)}${rule("Recommendation means:", k.recommendation_means)}</div>
+        <div class="btns">${["pass", "fail", "na"].map(x =>
+          `<button class="${x} ${v === x ? "sel" : ""}" data-k="${i}" data-v="${x}">${x === "na" ? "n/a" : x}</button>`).join("")}</div>
+      </div>`;
+    }).join("") +
+    `<textarea id="notes" placeholder="Notes: why, timestamps, anything odd">${esc(r.notes)}</textarea>
+     <p class="keys"><kbd>P</kbd> pass · <kbd>F</kbd> fail · <kbd>N</kbd> n/a, then moves to the next check<br>
+     <kbd>↑</kbd><kbd>↓</kbd> pick a check · <kbd>[</kbd><kbd>]</kbd> prev/next call</p>`;
+}
+
+function render() { renderList(); renderCall(); renderPanel(); }
+
+function setVerdict(k, v) {
+  const r = rec(CALLS[idx].call_id);
+  r.verdicts[CHECKS[k].id] = v;
+  active = Math.min(k + 1, CHECKS.length - 1);
+  save(); renderList(); renderPanel();
+}
+
+function go(to) {
+  if (to === "next") {
+    const order = CALLS.map((_, i) => (idx + 1 + i) % CALLS.length);
+    const hit = order.find(i => nDone(CALLS[i].call_id) < CHECKS.length);
+    if (hit === undefined) return;
+    idx = hit;
+  } else {
+    idx = Math.max(0, Math.min(CALLS.length - 1, idx + to));
+  }
+  active = 0; render();
+}
+
+document.getElementById("list").addEventListener("click", e => {
+  const d = e.target.closest("[data-i]"); if (!d) return;
+  idx = +d.dataset.i; active = 0; render();
+});
+document.getElementById("panel").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b && b.dataset.v) return setVerdict(+b.dataset.k, b.dataset.v);
+  if (b && b.dataset.go) return go(b.dataset.go === "next" ? "next" : +b.dataset.go);
+  const h = e.target.closest(".check");
+  if (h) { active = +h.dataset.k; renderPanel(); }
+});
+document.getElementById("panel").addEventListener("input", e => {
+  if (e.target.id === "notes") { rec(CALLS[idx].call_id).notes = e.target.value; save(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "p") setVerdict(active, "pass");
+  else if (k === "f") setVerdict(active, "fail");
+  else if (k === "n") setVerdict(active, "na");
+  else if (k === "arrowdown") { active = Math.min(active + 1, CHECKS.length - 1); renderPanel(); }
+  else if (k === "arrowup") { active = Math.max(active - 1, 0); renderPanel(); }
+  else if (k === "]") go(1);
+  else if (k === "[") go(-1);
+  else return;
+  e.preventDefault();
+});
+
+// ---- CSV in and out ----
+function csvCell(s) { s = String(s ?? ""); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x !== ""));
+}
+
+document.getElementById("export").addEventListener("click", () => {
+  const head = ["call_id", ...CHECKS.map(c => c.id), "notes"];
+  const lines = [head.join(",")].concat(CALLS.map(c => {
+    const r = labels[c.call_id] || { verdicts: {}, notes: "" };
+    return [c.call_id, ...CHECKS.map(k => r.verdicts[k.id] || ""), r.notes].map(csvCell).join(",");
+  }));
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "labels.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+document.getElementById("import").addEventListener("click", () => document.getElementById("file").click());
+document.getElementById("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rows = parseCSV(await f.text()); const head = rows.shift();
+  rows.forEach(row => {
+    const o = Object.fromEntries(head.map((h, i) => [h, row[i] || ""]));
+    const r = rec(o.call_id);
+    CHECKS.forEach(k => { if (["pass", "fail", "na"].includes(o[k.id])) r.verdicts[k.id] = o[k.id]; });
+    r.notes = o.notes || "";
+  });
+  save(); render(); e.target.value = "";
+});
+
+// open on the first call that isn't finished
+const firstOpen = CALLS.findIndex(c => nDone(c.call_id) < CHECKS.length);
+if (firstOpen > 0) idx = firstOpen;
+render();
+</script>
+</body>
+</html>
