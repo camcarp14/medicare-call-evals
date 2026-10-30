@@ -13,16 +13,17 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 # Find the database relative to this file, not the current folder.
-# Claude Desktop starts the server from its own folder, so "data/evals.db" would fail.
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "evals.db"
+# Claude Desktop starts the server from its own folder, so "data/analytics.db" would fail.
+# analytics.db holds only production results; build it with: python mcp_server/load.py
+DB_PATH = Path(__file__).resolve().parent.parent / "data" / "analytics.db"
 
 mcp = MCPServer("medicare-call-evals")
 
 
 def connect():
-    """Open evals.db read-only. ToolError messages are shown to Claude, so it can tell you what's wrong."""
+    """Open analytics.db read-only. ToolError messages are shown to Claude, so it can tell you what's wrong."""
     if not DB_PATH.exists():
-        raise ToolError(f"evals.db not found at {DB_PATH}")
+        raise ToolError(f"analytics.db not found at {DB_PATH}. Build it with: python mcp_server/load.py")
     return sqlite3.connect(DB_PATH.as_uri() + "?mode=ro", uri=True)
 
 
@@ -37,7 +38,7 @@ def count_calls() -> str:
     """Count how many synthetic Medicare calls have been graded."""
     db = connect()
     try:
-        (n,) = db.execute("SELECT COUNT(DISTINCT call_id) FROM results").fetchone()
+        (n,) = db.execute("SELECT COUNT(*) FROM calls").fetchone()
     finally:
         db.close()
     return f"{n} graded calls in the database."

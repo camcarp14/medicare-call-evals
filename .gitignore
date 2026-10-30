@@ -3,3 +3,5 @@
 __pycache__/
 .vscode/
 .pytest_cache/
+data/analytics.db
+data/analytics.tmp
