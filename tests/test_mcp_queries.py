@@ -94,7 +94,14 @@ def test_find_calls_by_check_and_verdict(db):
 
 
 def test_find_calls_limit_is_capped(db):
-    assert len(queries.find_calls(db, limit=10_000)) == 80
+    assert len(queries.find_calls(db, limit=10_000)) == queries.MAX_ROWS
+
+
+def test_misses_by_check_filters(db):
+    nonbrand = {r["check_id"]: r for r in queries.misses_by_check(db, campaign="MA_Nonbrand_Search")}
+    assert nonbrand["Q3"]["calls"] == 60
+    none = queries.misses_by_check(db, start="2030-01-01")
+    assert none == []
 
 
 def test_call_detail(db):

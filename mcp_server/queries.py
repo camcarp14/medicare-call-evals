@@ -41,8 +41,9 @@ def qualified_rate(db, by="campaign"):
         ORDER BY calls DESC, 1"""))
 
 
-def misses_by_check(db, check_type=None):
-    """How many calls failed each check, worst first. Optionally one type, e.g. 'compliance'."""
+def misses_by_check(db, check_type=None, campaign=None, start=None, end=None):
+    """How many calls failed each check, worst first. Optional filters: check type,
+    campaign, and a date range (YYYY-MM-DD, inclusive)."""
     return rows(db.execute("""
         SELECT k.check_id, k.name, k.type, k.severity,
                SUM(r.verdict = 'fail') AS fails,
@@ -51,9 +52,14 @@ def misses_by_check(db, check_type=None):
                COUNT(*)                AS calls
         FROM rubric_checks k
         JOIN check_results r ON r.check_id = k.check_id
-        WHERE ? IS NULL OR k.type = ?
+        JOIN calls c ON c.call_id = r.call_id
+        WHERE (:check_type IS NULL OR k.type = :check_type)
+          AND (:campaign   IS NULL OR c.campaign = :campaign)
+          AND (:start      IS NULL OR date(c.started_at) >= :start)
+          AND (:end        IS NULL OR date(c.started_at) <= :end)
         GROUP BY k.check_id
-        ORDER BY fails DESC, k.check_id""", (check_type, check_type)))
+        ORDER BY fails DESC, k.rowid""",
+        {"check_type": check_type, "campaign": campaign, "start": start, "end": end}))
 
 
 def agent_scorecard(db):
@@ -68,9 +74,13 @@ def agent_scorecard(db):
         ORDER BY compliance_misses DESC, agent_id"""))
 
 
+MAX_ROWS = 50
+
+
 def find_calls(db, check_id=None, verdict=None, campaign=None, agent_id=None, limit=25):
-    """Calls matching any mix of filters, e.g. every call that failed C1 on one campaign."""
-    limit = max(1, min(int(limit), 100))
+    """Calls matching any mix of filters, e.g. every call that failed C1 on one campaign.
+    Returns at most MAX_ROWS calls."""
+    limit = max(1, min(int(limit), MAX_ROWS))
     return rows(db.execute("""
         SELECT DISTINCT s.call_id, s.started_at, s.campaign, s.agent_id, s.duration_sec,
                s.qualified, s.qa_pass
