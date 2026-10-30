@@ -42,12 +42,16 @@ def load():
     return rubric, labels, split, durations, db
 
 
-def grader_verdicts(db, version, ids, rubric_version=None):
-    """{call_id: {check_id: (verdict, confidence, graded_by, evidence)}} for one prompt version."""
-    q = "SELECT call_id, check_id, verdict, confidence, graded_by, evidence, rubric_version FROM results WHERE prompt_version=?"
+def grader_verdicts(db, version, model, ids):
+    """{call_id: {check_id: (verdict, confidence, graded_by, evidence)}} for one
+    prompt version and model, using the newest rubric version graded with them."""
+    (rv,) = db.execute("SELECT MAX(rubric_version) FROM results WHERE prompt_version=? AND model=?",
+                       (version, model)).fetchone()
+    q = ("SELECT call_id, check_id, verdict, confidence, graded_by, evidence FROM results "
+         "WHERE prompt_version=? AND model=? AND rubric_version=?")
     out = defaultdict(dict)
-    for cid, chk, v, conf, by, ev, rv in db.execute(q, (version,)):
-        if cid in ids and (rubric_version is None or rv == rubric_version):
+    for cid, chk, v, conf, by, ev in db.execute(q, (version, model, rv)):
+        if cid in ids:
             out[cid][chk] = (v, conf, by, ev)
     return out
 
@@ -80,11 +84,12 @@ def qa_result(verdict_of, rubric):
     return "fail" if bad else "pass"
 
 
-def latest_version(db):
-    row = db.execute("SELECT prompt_version FROM runs WHERE n_calls IS NOT NULL ORDER BY run_id DESC LIMIT 1").fetchone()
+def latest_config(db):
+    row = db.execute("SELECT prompt_version, model FROM runs WHERE n_calls IS NOT NULL "
+                     "ORDER BY run_id DESC LIMIT 1").fetchone()
     if not row:
         raise SystemExit("No grading runs yet. Run grade.py first.")
-    return row[0]
+    return row
 
 
 def pct(a, b):
@@ -94,6 +99,7 @@ def pct(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--version")
+    ap.add_argument("--model")
     ap.add_argument("--set", choices=["tune", "holdout"], default="tune")
     ap.add_argument("--history", action="store_true")
     args = ap.parse_args()
@@ -104,26 +110,34 @@ def main():
     ids = set(split[args.set])
 
     if args.history:
-        versions = [v for (v,) in db.execute(
-            "SELECT prompt_version FROM runs WHERE n_calls IS NOT NULL GROUP BY prompt_version ORDER BY MIN(run_id)")]
-        table = {v: score(checks, labels, grader_verdicts(db, v, ids)) for v in versions}
-        print(f"Agreement on the {args.set} set, by prompt version\n")
-        print("check  " + "".join(f"{v:>12}" for v in versions))
+        configs = db.execute("SELECT prompt_version, model FROM runs WHERE n_calls IS NOT NULL "
+                             "GROUP BY prompt_version, model ORDER BY MIN(run_id)").fetchall()
+        versions = [f"{v} {m.split('-')[1]}" for v, m in configs]
+        table = {f"{v} {m.split('-')[1]}": score(checks, labels, grader_verdicts(db, v, m, ids))
+                 for v, m in configs}
+        costs = {f"{v} {m.split('-')[1]}": db.execute(
+            "SELECT SUM(cost_usd), SUM(n_calls - n_cached) FROM runs WHERE prompt_version=? AND model=? "
+            "AND call_set=?", (v, m, args.set)).fetchone() for v, m in configs}
+        print(f"Agreement on the {args.set} set, by prompt version and model\n")
+        print("check  " + "".join(f"{v:>18}" for v in versions))
         for chk in checks:
-            print(f"{chk:<6} " + "".join(f"{pct(table[v][chk]['agree'], table[v][chk]['n']):>12}" for v in versions))
+            print(f"{chk:<6} " + "".join(f"{pct(table[v][chk]['agree'], table[v][chk]['n']):>18}" for v in versions))
         tot = lambda v, k: sum(r[k] for r in table[v].values())
-        print("ALL    " + "".join(f"{pct(tot(v, 'agree'), tot(v, 'n')):>12}" for v in versions))
-        print("caught " + "".join(f"{tot(v, 'caught'):>5} of {tot(v, 'fails'):<3}" for v in versions))
+        print("ALL    " + "".join(f"{pct(tot(v, 'agree'), tot(v, 'n')):>18}" for v in versions))
+        print("caught " + "".join(f"{str(tot(v, 'caught')) + ' of ' + str(tot(v, 'fails')):>18}" for v in versions))
+        print("$/call " + "".join(f"{'$' + format(costs[v][0] / costs[v][1], '.4f') if costs[v][1] else '-':>18}"
+                                  for v in versions))
         return
 
-    version = args.version or latest_version(db)
-    graded = grader_verdicts(db, version, ids)
+    latest_v, latest_m = latest_config(db)
+    version, model = args.version or latest_v, args.model or latest_m
+    graded = grader_verdicts(db, version, model, ids)
     if not graded:
         raise SystemExit(f"No results for {version} on the {args.set} set.")
     missing = ids - set(graded)
     rows = score(checks, labels, graded)
 
-    print(f"{version} on the {args.set} set: {len(graded)} calls graded"
+    print(f"{version} ({model}) on the {args.set} set: {len(graded)} calls graded"
           + (f" ({len(missing)} not graded yet)" if missing else "") + "\n")
     print(f"{'check':<6}{'severity':<10}{'agreement':>10}{'caught':>12}{'false alarms':>14}")
     for chk in checks:
@@ -165,7 +179,7 @@ def main():
                 review.append({"call_id": cid, "check": chk, "answer_key": want, "grader": g,
                                "confidence": conf, "graded_by": by, "grader_evidence": ev,
                                "label_notes": labels[cid]["notes"], "failure_mode": ""})
-    out = DATA / f"review_{version}_{args.set}.csv"
+    out = DATA / f"review_{version}_{model.split('-')[1]}_{args.set}.csv"
     with open(out, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(review[0]) if review else ["call_id"])
         w.writeheader()

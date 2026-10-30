@@ -9,6 +9,7 @@ Usage:
   python grade.py --limit 3                try three calls first
   python grade.py --calls C-0004,C-0021    grade specific calls
   python grade.py --set holdout --final    the final measurement (Phase 5)
+  python grade.py --model claude-haiku-5-5 try a cheaper judge
 
 Writes:
   data/evals.db        SQLite: runs, judge replies, and every verdict
@@ -37,12 +38,13 @@ from pydantic import ValidationError
 from schema import JudgeOutput
 
 MODEL = "claude-sonnet-5-5"
-PROMPT_VERSION = "judge-v1"     # bump whenever you change JUDGE_INSTRUCTIONS
+PROMPT_VERSION = "judge-v2"     # bump whenever you change JUDGE_INSTRUCTIONS or rubric.yaml
+# judge-v1: first run, rubric v2. judge-v2: rubric v3 (Q3 covers curious callers).
 
 # USD per million tokens. Thinking tokens bill as output.
 # Source: platform.claude.com/docs/en/about-claude/pricing (Oct 2026)
-PRICES = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00,
-                                "cache_write": 2.50, "cache_read": 0.10}}
+PRICES = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_write": 2.50, "cache_read": 0.10},
+          "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01}}
 
 DATA = Path("data")
 DB_FILE = DATA / "evals.db"
@@ -180,8 +182,8 @@ def judge_call(client, system, call, llm_ids):
             "usage": usage, "seconds": time.time() - started}
 
 
-def cost_usd(usage, model=MODEL):
-    p = PRICES[model]
+def cost_usd(usage, model=None):
+    p = PRICES[model or MODEL]
     return (usage["input"] * p["input"] + usage["output"] * p["output"]
             + usage["cache_write"] * p["cache_write"] + usage["cache_read"] * p["cache_read"]) / 1e6
 
@@ -294,7 +296,10 @@ def main():
     ap.add_argument("--calls", help="comma-separated call IDs (overrides --set)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--model", choices=sorted(PRICES), default=MODEL)
     args = ap.parse_args()
+    global MODEL
+    MODEL = args.model
 
     rubric, calls, zips, plans, plan_sheet_text, split = load_inputs()
     rubric_version = rubric["version"]

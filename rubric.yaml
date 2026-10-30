@@ -4,7 +4,7 @@
 # Verdicts are pass / fail / na. "pass" ALWAYS means the good thing happened.
 # Never renumber or reuse an ID. If a definition changes, bump `version`.
 
-version: 2   # v2: C4 defines what counts as a recommendation
+version: 3   # v2: C4 defines a recommendation. v3: Q3 covers curious callers
 rules_as_of: "CMS CY2027 marketing rules (in effect for marketing from Oct 1, 2026)"
 
 verdicts: [pass, fail, na]
@@ -81,7 +81,10 @@ checks:
       Is the caller looking to compare, switch or enroll in a plan, rather
       than get help with a plan they already have?
     applies_when: always
-    pass_when: "The caller asks about plan options, switching, or enrolling."
+    pass_when: >
+      The caller asks about plan options, switching, or enrolling, or calls to
+      learn what plans or coverage they could get. Eligibility does not matter
+      here; Q1 judges that.
     fail_when: >
       The caller only wants help with an existing plan (ID card, claim,
       billing, finding a doctor), or the call is a wrong number.
@@ -93,6 +96,7 @@ checks:
     edge_cases:
       - "Existing member who asks about switching plans counts as shopping."
       - "Caller starts with a billing question, then asks about other plans."
+      - "61-year-old saw an ad and is curious what Medicare plans they could get. Passes: they want plan information. Q1 handles eligibility."
 
   # ---------------- Compliance ----------------
 
