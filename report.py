@@ -150,7 +150,7 @@ Every call, campaign and click ID here is invented.
 
 ## By week
 
-{md_table(head, rollup(db, "'Week of ' || date(started_at, 'weekday 1', '-7 days')", order="grp"))}
+{md_table(head, rollup(db, "'Week of ' || date(started_at, '-6 days', 'weekday 1')", order="grp"))}
 
 ## Compliance misses by agent
 

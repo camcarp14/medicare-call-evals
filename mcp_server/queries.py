@@ -15,7 +15,7 @@ GROUP_BY = {
     "campaign": "campaign",
     "keyword": "keyword",
     "agent": "agent_id",
-    "week": "date(started_at, 'weekday 1', '-7 days')",
+    "week": "date(started_at, '-6 days', 'weekday 1')",
 }
 
 

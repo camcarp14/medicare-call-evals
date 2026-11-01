@@ -54,6 +54,14 @@ def test_qualified_rate_by_campaign(db):
     assert sum(r["calls"] for r in by.values()) == 80
 
 
+def test_monday_calls_start_their_own_week(db):
+    # C-0009 starts on Monday 2026-11-09. Counts alone can't catch this: every week still sums to 80.
+    (week,) = db.execute(
+        f"SELECT {queries.GROUP_BY['week']} FROM calls WHERE call_id = 'C-0009'"
+    ).fetchone()
+    assert week == "2026-11-09"
+
+
 @pytest.mark.parametrize("dimension", sorted(queries.GROUP_BY))
 def test_every_grouping_covers_all_calls(db, dimension):
     assert sum(r["calls"] for r in queries.qualified_rate(db, by=dimension)) == 80
