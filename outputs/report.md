@@ -10,7 +10,7 @@ Every call, campaign and click ID here is invented.
 ## Summary
 
 - 68 of 80 calls were qualified (85%).
-- A 90-second rule would report 80 conversions, and 12 of them aren't qualified leads.
+- A 90-second rule would report 80 conversions, and 12 of them aren't qualified leads. Illustration, not a finding: the unqualified calls were planted in the test scenarios.
 - 32 of 80 calls passed QA (no critical or major miss).
 
 ## By campaign

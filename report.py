@@ -137,7 +137,7 @@ Every call, campaign and click ID here is invented.
 ## Summary
 
 - {total[1]} of {total[0]} calls were qualified ({100 * total[1] / total[0]:.0f}%).
-- A {DURATION_RULE_SEC}-second rule would report {total[2]} conversions, and {total[3]} of them aren't qualified leads.
+- A {DURATION_RULE_SEC}-second rule would report {total[2]} conversions, and {total[3]} of them aren't qualified leads. Illustration, not a finding: the unqualified calls were planted in the test scenarios.
 - {total[4]} of {total[0]} calls passed QA (no critical or major miss).
 
 ## By campaign

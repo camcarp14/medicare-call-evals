@@ -85,6 +85,8 @@ From `outputs/report.md`:
 | Member_Brand_Search | 4 | 0 | 0% | 4 | 4 | 0% |
 | PDP_Nonbrand_Search | 4 | 4 | 100% | 4 | 0 | 100% |
 
+Illustration, not a finding: the unqualified calls behind the False conversions column were planted in the test scenarios.
+
 One row from `outputs/review_queue.csv`, showing the judge's evidence:
 
 > **C-0001 · C1 TPMO disclaimer before benefits · critical · fail**
