@@ -18,7 +18,7 @@ On 27 held-out calls (297 checks):
 | Real failures caught | 25 of 25 | 25 of 25 |
 | Cost per call | $0.0227 | $0.0019 |
 
-68 of 80 calls were qualified leads. A "90+ second call" conversion rule would have counted all 80, sending 12 false conversions to bidding. The [readout](READOUT.md) covers the limits, including why the same model family writing, labeling and grading the calls makes these numbers flattering.
+Illustration, not a finding: I planted three unqualified scenarios (12 of the 80 calls), and every call runs longer than 90 seconds, so a duration rule counts all 80. The [readout](READOUT.md) covers the limits, including why the same model family writing, labeling and grading the calls makes these numbers flattering.
 
 ## Part 2: Call Analytics MCP Server
 
