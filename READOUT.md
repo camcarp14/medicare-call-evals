@@ -58,7 +58,7 @@ One judge request per call does two jobs. It pulls out raw facts (ZIP, disclaime
 
 Haiku's one miss on the tuning set was a false alarm: it flagged a complete disclaimer as incomplete. For compliance, that's the safe direction to be wrong. Haiku costs 1/20th per token but only about 1/12th per call, because it writes about twice as many output tokens.
 
-**What it means for the ad side:** 68 of the 80 calls were qualified leads. A "call lasted 90+ seconds" rule, which is how many accounts count call conversions today, would have reported all 80, so 12 false conversions (15%) would go to bidding. All 4 calls from the member-services campaign were existing members asking about ID cards, and the duration rule counted every one as a new lead.
+Illustration, not a finding: I planted three unqualified scenarios (12 of the 80 calls), and every call runs longer than 90 seconds, so a duration rule counts all 80.
 
 ## Failure modes and what I changed
 
